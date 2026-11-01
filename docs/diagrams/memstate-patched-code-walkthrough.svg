@@ -1,0 +1,238 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1160" color="#1f2328" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" role="img" aria-labelledby="t d">
+  <rect id="bg" width="1600" height="1160" rx="12" fill="#ffffff"/>
+  <style>
+    .chg { fill: #1a7f37; fill-opacity: 1; }
+    .chg-s { stroke: #1a7f37; }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #e6edf3; }
+      #bg { fill: #0d1117; }
+      .chg { fill: #3fb950; }
+      .chg-s { stroke: #3fb950; }
+    }
+  </style>
+  <title id="t">Patched MemState code walkthrough: one ingest, end to end (bitemporal 9bd471e on 945d7c4)</title>
+  <desc id="d">Reading order: 1 core/models.py, 2 api/main.py, 3 core/executor.py, 4 datamodel/fields.py, 5 store/graph_store.py, 6 reasoner/engine.py, 7 store/kuzu_adapter.py, in the MemState-patched worktree on branch bitemporal (step 3, 9bd471e). Green text marks what the three patches change. An HTTP client sends POST /v1/ingest. api/main.py (unchanged) validates the body as an IngestRequest, whose FieldWrite now carries valid_from and invalid_at, calls executor.ingest and schedules reasoner.run("ingest_complete"). core/executor.py takes valid_from from the client, else the server clock, sets created_at to the server clock, and calls GraphStore.append_field_history. store/graph_store.py passes the entry to write_entry in datamodel/fields.py, which inserts it by valid time and, when a write changes the end of an end-dated entry, expires that entry and adds a linked copy. Reads resolve the entry valid at a time (resolve_valid), optionally as memory held it at a recorded time (believed_at). The Reasoner (unchanged) calls Executor.run_revise_duplicates, which now merges one pair at a time, rescans and logs a merged event; merge_topics interleaves both histories by valid time. store/kuzu_adapter.py imports ladybug as kuzu, so the database is a LadybugDB file with the same schema.</desc>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor" fill-opacity="0.6"/>
+    </marker>
+    <marker id="ah-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2f81f7"/>
+    </marker>
+  </defs>
+
+  <!-- gray edges: types, background work, callbacks -->
+  <g stroke="currentColor" stroke-opacity="0.6" stroke-width="1.8" fill="none">
+    <path d="M460 220 H608" marker-end="url(#ah)"/>
+    <path d="M990 215 H1330 V368" marker-end="url(#ah)"/>
+    <path d="M1140 435 H992" marker-end="url(#ah)"/>
+    <path d="M610 435 H462" marker-end="url(#ah)"/>
+    <path d="M270 520 V675 H608" marker-end="url(#ah)"/>
+  </g>
+  <g stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 4" fill="none">
+    <path d="M990 1096 H1058"/>
+  </g>
+  <!-- blue edges: the ingest call path -->
+  <g stroke="#2f81f7" stroke-width="1.8" fill="none">
+    <path d="M800 92 V158" marker-end="url(#ah-a)"/>
+    <path d="M800 270 V368" marker-end="url(#ah-a)"/>
+    <path d="M800 520 V598" marker-end="url(#ah-a)"/>
+    <path d="M800 750 V848" marker-end="url(#ah-a)"/>
+    <path d="M800 960 V1058" marker-end="url(#ah-a)"/>
+  </g>
+
+  <!-- plain nodes -->
+  <g fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5">
+    <rect x="610"  y="20"   width="380" height="72"  rx="10"/>
+    <rect x="80"   y="150"  width="380" height="160" rx="10"/>
+    <rect x="80"   y="370"  width="380" height="150" rx="10"/>
+    <rect x="1140" y="370"  width="380" height="130" rx="10"/>
+    <rect x="610"  y="1060" width="380" height="72"  rx="10"/>
+  </g>
+  <!-- emphasised nodes: the ingest call path -->
+  <g fill="#2f81f7" fill-opacity="0.08" stroke="#2f81f7" stroke-width="2">
+    <rect x="610" y="160" width="380" height="110" rx="10"/>
+    <rect x="610" y="370" width="380" height="150" rx="10"/>
+    <rect x="610" y="600" width="380" height="150" rx="10"/>
+    <rect x="610" y="850" width="380" height="110" rx="10"/>
+  </g>
+  <!-- stored-shape panel and notes -->
+  <g fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="6 4">
+    <rect x="1060" y="560" width="500" height="572" rx="10"/>
+    <rect x="80"   y="790" width="460" height="342" rx="10"/>
+  </g>
+
+  <!-- reading-order badges -->
+  <g fill="#2f81f7">
+    <circle cx="104"  cy="174" r="13"/>
+    <circle cx="634"  cy="184" r="13"/>
+    <circle cx="634"  cy="394" r="13"/>
+    <circle cx="104"  cy="394" r="13"/>
+    <circle cx="634"  cy="624" r="13"/>
+    <circle cx="1164" cy="394" r="13"/>
+    <circle cx="634"  cy="874" r="13"/>
+  </g>
+  <g fill="#ffffff" font-weight="700" font-size="14" text-anchor="middle">
+    <text x="104"  y="179">1</text>
+    <text x="634"  y="189">2</text>
+    <text x="634"  y="399">3</text>
+    <text x="104"  y="399">4</text>
+    <text x="634"  y="629">5</text>
+    <text x="1164" y="399">6</text>
+    <text x="634"  y="879">7</text>
+  </g>
+
+  <!-- titles: file names in monospace -->
+  <g fill="currentColor" font-weight="600" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="14">
+    <text x="270"  y="179">core/models.py</text>
+    <text x="800"  y="189">api/main.py</text>
+    <text x="800"  y="399">core/executor.py</text>
+    <text x="270"  y="399">datamodel/fields.py</text>
+    <text x="1330" y="399">reasoner/engine.py</text>
+    <text x="800"  y="629">store/graph_store.py</text>
+    <text x="800"  y="879">store/kuzu_adapter.py</text>
+  </g>
+  <g fill="currentColor" font-weight="600" text-anchor="middle">
+    <text x="800" y="48">HTTP client</text>
+    <text x="800" y="1088">LadybugDB database file</text>
+  </g>
+  <g fill="currentColor" fill-opacity="0.55" font-size="11" font-style="italic" text-anchor="end">
+    <text x="980"  y="178">unchanged</text>
+    <text x="1510" y="388">unchanged</text>
+  </g>
+
+  <!-- subtitles; class chg = changed by the patch -->
+  <g fill="currentColor" fill-opacity="0.7" text-anchor="middle" font-size="13">
+    <text x="800"  y="72">systems/memstate.py adapter, LiveSystem, or curl</text>
+
+    <text x="270"  y="203">Pydantic request and response shapes</text>
+    <text x="270"  y="222">IngestRequest: placement, topic_id, fields, edges</text>
+    <text x="270"  y="240" class="chg">FieldWrite + valid_from, invalid_at</text>
+    <text x="270"  y="258" class="chg">QueryRequest + valid_at, recorded_at</text>
+    <text x="270"  y="276" class="chg">FieldVersionOut + invalid_at, created_at,</text>
+    <text x="270"  y="294" class="chg">expired_at, operation, entry links</text>
+
+    <text x="800"  y="213">FastAPI routes; API key checked by _auth_dep</text>
+    <text x="800"  y="231">POST /v1/ingest → executor.ingest(body)</text>
+    <text x="800"  y="249">POST /v1/query → executor.query(body)</text>
+
+    <text x="800"  y="423">Executor.ingest() branches on placement:</text>
+    <text x="800"  y="441">new_topic | extend_topic | version_field</text>
+    <text x="800"  y="459" class="chg">valid_from from the client, else now; created_at = now</text>
+    <text x="800"  y="477" class="chg">query: current_entry(valid_at, recorded_at)</text>
+    <text x="800"  y="495" class="chg">revise: merge one pair, rescan, log a "merged" event</text>
+
+    <text x="270"  y="423" class="chg">FieldHistoryEntry + created_at, expired_at, links</text>
+    <text x="270"  y="441" class="chg">write_entry: insert by valid_from, newest first</text>
+    <text x="270"  y="459" class="chg">changed end: expire the old entry, add a copy</text>
+    <text x="270"  y="477" class="chg">current_entry → resolve_valid: valid at t</text>
+    <text x="270"  y="495" class="chg">believed_at(recorded_at); merge_histories</text>
+
+    <text x="1330" y="423">Reasoner.run(event): rule-based, no LLM</text>
+    <text x="1330" y="441">reads store.count_topics()</text>
+    <text x="1330" y="459">ingest: merge topics with equal titles</text>
+    <text x="1330" y="477">≥ 500 topics: archive salience &lt; 0.05</text>
+
+    <text x="800"  y="653">GraphStore: every Cypher query MemState runs</text>
+    <text x="800"  y="671" class="chg">append_field_history → write_entry(history, entry)</text>
+    <text x="800"  y="689" class="chg">retract_field_entry: retract by keep-and-copy</text>
+    <text x="800"  y="707" class="chg">merge_topics: merge_histories, tag "merged"</text>
+    <text x="800"  y="725" class="chg">find_duplicate_titles skips archived topics</text>
+
+    <text x="800"  y="903" class="chg">import ladybug as kuzu (LadybugDB, a Kuzu fork)</text>
+    <text x="800"  y="921">KuzuGraph.query(): conn.execute(cypher, params)</text>
+    <text x="800"  y="939">same schema; one cached handle per DB file</text>
+
+    <text x="800"  y="1110">fresh .lbug; path still from MEMSTATE_KUZU_PATH</text>
+  </g>
+
+  <!-- edge labels -->
+  <g fill="currentColor" fill-opacity="0.75" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12">
+    <text x="812" y="120">POST /v1/ingest (JSON)</text>
+    <text x="812" y="136">← IngestResponse JSON</text>
+    <text x="468" y="211">IngestRequest</text>
+    <text x="468" y="239">← IngestResponse</text>
+    <text x="812" y="314">executor.ingest(body)</text>
+    <text x="812" y="330">← IngestResponse</text>
+    <text x="1004" y="206">reasoner.run("ingest_complete")</text>
+    <text x="1004" y="426">Executor.run_*</text>
+    <text x="468" y="426">new_history_entry</text>
+    <text x="468" y="454">← FieldHistoryEntry</text>
+    <text x="290" y="666">TopicFields, write_entry, merge_histories</text>
+    <text x="812" y="554">append_field_history(tid, name, entry)</text>
+    <text x="812" y="570">← version id</text>
+    <text x="812" y="794">self._q(cypher, params)</text>
+    <text x="812" y="810">← rows: header, result_set</text>
+    <text x="812" y="1004">conn.execute(cypher, params)</text>
+    <text x="812" y="1020">← QueryResult</text>
+  </g>
+  <g fill="currentColor" fill-opacity="0.6" font-size="12" font-style="italic">
+    <text x="1004" y="234">BackgroundTasks: runs after the response is sent</text>
+  </g>
+
+  <!-- stored Topic node -->
+  <text x="1080" y="588" fill="currentColor" font-weight="600">One Topic node, as LadybugDB stores it</text>
+  <g fill="currentColor" fill-opacity="0.85" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12" xml:space="preserve">
+    <text x="1080" y="616">Topic {</text>
+    <text x="1080" y="634">  id, title, summary, topic_kind,</text>
+    <text x="1080" y="652">  salience, failed_salience, archived,</text>
+    <text x="1080" y="670">  created_at, updated_at,</text>
+    <text x="1080" y="688">  embedding: DOUBLE[384], embedding_json,</text>
+    <text x="1080" y="706">  topic_history_json: "[{ts, kind, detail}, …]",</text>
+    <text x="1080" y="724">  fields_json: "{</text>
+    <text x="1080" y="742">    "deadline": {</text>
+    <text x="1080" y="760">      field_type, ref_topic_id, salience,</text>
+    <text x="1080" y="778">      history: [</text>
+    <text x="1080" y="796">        {value: "April 20", valid_from,</text>
+    <text x="1080" y="814" class="chg">         invalid_at, created_at, expired_at,</text>
+    <text x="1080" y="832" class="chg">         operation, replaces_entry_id, …},</text>
+    <text x="1080" y="850">        {value: "March 15", valid_from, …}</text>
+    <text x="1080" y="868">      ]</text>
+    <text x="1080" y="886">    }</text>
+    <text x="1080" y="904">  }"</text>
+    <text x="1080" y="922">}</text>
+    <text x="1080" y="958">RELATED {kind}: Topic → Topic</text>
+    <text x="1080" y="976">FieldHead, FieldVersion,</text>
+    <text x="1080" y="994">HAS_FIELD, LATEST, PREV: legacy chain</text>
+  </g>
+  <g fill="currentColor" fill-opacity="0.6" font-size="12" font-style="italic">
+    <text x="1440" y="724">one JSON string</text>
+    <text x="1300" y="778" class="chg">newest valid_from first</text>
+    <text x="1440" y="796">← valid now</text>
+    <text x="1080" y="1012">tables, migrated into fields_json on read</text>
+    <text x="1080" y="1046">The graph schema is the same as upstream's:</text>
+    <text x="1080" y="1064">the new entry fields live inside fields_json,</text>
+    <text x="1080" y="1082">so a field is still a key in one string property.</text>
+  </g>
+
+  <!-- notes -->
+  <text x="100" y="818" fill="currentColor" font-weight="600">What the patch changes (bitemporal, 9bd471e)</text>
+  <g fill="currentColor" fill-opacity="0.75" font-size="13">
+    <text x="100" y="846">• valid_from comes from the client when given;</text>
+    <text x="114" y="864">created_at is when the server recorded the entry.</text>
+    <text x="100" y="890">• Current means valid now (resolve_valid),</text>
+    <text x="114" y="908">not history[0].</text>
+    <text x="100" y="934">• A changed end or a retraction keeps the old entry,</text>
+    <text x="114" y="952">marks it expired and adds a linked copy (ADR 0005).</text>
+    <text x="100" y="978">• recorded_at reads what memory held at a past time.</text>
+    <text x="100" y="1004">• Merge interleaves both histories by valid time;</text>
+    <text x="114" y="1022">the dropped topic's summary, events and salience</text>
+    <text x="114" y="1040">are still lost.</text>
+    <text x="100" y="1066">• api/main.py and the Reasoner are unchanged;</text>
+    <text x="114" y="1084">upstream's 39 tests pass on this source.</text>
+    <text x="100" y="1110">• Server: scripts/run_memstate.sh --patched.</text>
+  </g>
+
+  <!-- legend -->
+  <g font-size="12" fill="currentColor" fill-opacity="0.75">
+    <line x1="80" y1="36" x2="110" y2="36" stroke="#2f81f7" stroke-width="1.8"/>
+    <text x="120" y="40">ingest call path</text>
+    <line x1="80" y1="58" x2="110" y2="58" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.8"/>
+    <text x="120" y="62">types, background work, callbacks</text>
+    <circle cx="95" cy="82" r="9" fill="#2f81f7" fill-opacity="1"/>
+    <text x="95" y="86" text-anchor="middle" font-weight="700" font-size="11" fill="#ffffff" fill-opacity="1">1</text>
+    <text x="120" y="86">reading order</text>
+    <text x="80" y="110" class="chg">green text</text>
+    <text x="148" y="110">changed by the patch, vs upstream 945d7c4</text>
+  </g>
+</svg>

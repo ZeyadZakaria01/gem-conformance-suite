@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1330" color="#1f2328" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" role="img" aria-labelledby="t d">
+  <rect id="bg" width="1600" height="1330" rx="12" fill="#ffffff"/>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      svg { color: #e6edf3; }
+      #bg { fill: #0d1117; }
+    }
+  </style>
+  <title id="t">Code walkthrough: one run, end to end</title>
+  <desc id="d">run.py reads the command. Recorded run: checks/__init__.py finds the C1 experiment and systems/registry.py + steps.py finds how to create a baseline and which upstream or patch step to run. Live mode: run_live() checks the server and chooses checks, and _run_check() connects an adapter to the existing server. Both reach failures.py (the shared run_check()), which runs the check and handles crashes through systems/session.py, which provides a fresh system (a Baseline, or a LiveSystem in live mode). The C1 check writes March 15 then April 20 and asks for the current value and history through systems/adapter.py, which logs each call and delegates to baseline.py, memstate.py, LiveSystem (a memstate.py variant) or reference_gem.py. memstate.py and LiveSystem send HTTP requests (POST /v1/ingest) to the MemState server (Executor, GraphStore, database), which the presenter watches in Graph Explorer in live mode. Results flow from the check to verdict.py, reporting and scorecard.md plus results.json; evidence.py captures state and operation logs into runs/results as saved snapshots.</desc>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor" fill-opacity="0.6"/>
+    </marker>
+    <marker id="ah-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2f81f7"/>
+    </marker>
+  </defs>
+
+  <!-- gray edges: control flow and results -->
+  <g stroke="currentColor" stroke-opacity="0.6" stroke-width="1.8" fill="none">
+    <path d="M700 104 V127 H300 V150" marker-end="url(#ah)"/>
+    <path d="M700 104 V150" marker-end="url(#ah)"/>
+    <path d="M700 104 V127 H1250 V150" marker-end="url(#ah)"/>
+    <path d="M1250 222 V270" marker-end="url(#ah)"/>
+    <path d="M300 222 V330 H580 V390" marker-end="url(#ah)"/>
+    <path d="M700 234 V390" marker-end="url(#ah)"/>
+    <path d="M1250 342 V432 H993 a8 8 0 0 0 -16 0 H872" marker-end="url(#ah)"/>
+    <path d="M700 474 V520" marker-end="url(#ah)"/>
+    <path d="M530 556 H342" marker-end="url(#ah)"/>
+    <path d="M190 592 V640" marker-end="url(#ah)"/>
+    <path d="M700 604 V650" marker-end="url(#ah)"/>
+    <path d="M530 692 H436 V826 H342" marker-end="url(#ah)"/>
+    <path d="M190 862 V910" marker-end="url(#ah)"/>
+    <path d="M190 982 V1030" marker-end="url(#ah)"/>
+    <path d="M870 192 H985 V904 a8 8 0 0 1 0 16 V1100" marker-end="url(#ah)"/>
+  </g>
+  <!-- blue edges: the call path under test -->
+  <g stroke="#2f81f7" stroke-width="1.8" fill="none">
+    <path d="M700 734 V790" marker-end="url(#ah-a)"/>
+    <path d="M700 874 V912 H560 V950" marker-end="url(#ah-a)"/>
+    <path d="M700 874 V912 H840 V950" marker-end="url(#ah-a)"/>
+    <path d="M700 874 V912 H1145 V950" marker-end="url(#ah-a)"/>
+    <path d="M700 874 V912 H1430 V950" marker-end="url(#ah-a)"/>
+    <path d="M840 1022 V1100" marker-end="url(#ah-a)"/>
+    <path d="M1145 1048 V1100" marker-end="url(#ah-a)"/>
+    <path d="M990 1184 V1230" marker-end="url(#ah-a)"/>
+  </g>
+
+  <!-- plain nodes -->
+  <g fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5">
+    <rect x="530"  y="20"   width="340" height="84" rx="10"/>
+    <rect x="150"  y="150"  width="300" height="72" rx="10"/>
+    <rect x="530"  y="150"  width="340" height="84" rx="10"/>
+    <rect x="1100" y="150"  width="300" height="72" rx="10"/>
+    <rect x="1100" y="270"  width="300" height="72" rx="10"/>
+    <rect x="530"  y="390"  width="340" height="84" rx="10"/>
+    <rect x="530"  y="520"  width="340" height="84" rx="10"/>
+    <rect x="40"   y="520"  width="300" height="72" rx="10"/>
+    <rect x="40"   y="640"  width="300" height="84" rx="10"/>
+    <rect x="40"   y="790"  width="300" height="72" rx="10"/>
+    <rect x="40"   y="910"  width="300" height="72" rx="10"/>
+    <rect x="40"   y="1030" width="300" height="72" rx="10"/>
+    <rect x="435"  y="950"  width="250" height="84" rx="10"/>
+    <rect x="715"  y="950"  width="250" height="72" rx="10"/>
+    <rect x="1005" y="950"  width="280" height="98" rx="10"/>
+    <rect x="1305" y="950"  width="250" height="72" rx="10"/>
+  </g>
+  <!-- emphasised nodes: the check, the shared adapter interface, the server under test, what the presenter watches -->
+  <g fill="#2f81f7" fill-opacity="0.08" stroke="#2f81f7" stroke-width="2">
+    <rect x="530" y="650"  width="340" height="84" rx="10"/>
+    <rect x="530" y="790"  width="340" height="84" rx="10"/>
+    <rect x="790" y="1100" width="400" height="84" rx="10"/>
+    <rect x="840" y="1230" width="300" height="72" rx="10"/>
+  </g>
+
+  <!-- titles: file and function names in monospace -->
+  <g fill="currentColor" font-weight="600" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="14">
+    <text x="700"  y="48">run.py</text>
+    <text x="300"  y="180">checks/__init__.py</text>
+    <text x="700"  y="178">systems/registry.py + steps.py</text>
+    <text x="1250" y="180">run_live()</text>
+    <text x="1250" y="300">_run_check()</text>
+    <text x="700"  y="418">failures.py</text>
+    <text x="700"  y="548">systems/session.py</text>
+    <text x="190"  y="550">evidence.py</text>
+    <text x="190"  y="668">runs/results/...</text>
+    <text x="700"  y="678">checks/c1_query_soundness.py</text>
+    <text x="190"  y="820">verdict.py</text>
+    <text x="700"  y="818">systems/adapter.py</text>
+    <text x="190"  y="940">reporting/*</text>
+    <text x="190"  y="1060">scorecard.md and results.json</text>
+    <text x="560"  y="978">systems/baseline.py</text>
+    <text x="840"  y="980">systems/memstate.py</text>
+    <text x="1145" y="978">LiveSystem</text>
+    <text x="1430" y="980">systems/reference_gem.py</text>
+  </g>
+  <g fill="currentColor" font-weight="600" text-anchor="middle">
+    <text x="990" y="1128">MemState server</text>
+    <text x="990" y="1260">Graph Explorer</text>
+  </g>
+
+  <!-- subtitles -->
+  <g fill="currentColor" fill-opacity="0.7" text-anchor="middle" font-size="13">
+    <text x="700"  y="69">Read command: baseline + C1</text>
+    <text x="700"  y="87">or --mode live</text>
+    <text x="300"  y="201">Find the C1 experiment</text>
+    <text x="700"  y="199">Find instructions for creating a baseline</text>
+    <text x="700"  y="217">Choose upstream or patch step</text>
+    <text x="1250" y="201">Check server and choose checks</text>
+    <text x="1250" y="321">Connect an adapter to the existing server</text>
+    <text x="700"  y="439">Shared run_check()</text>
+    <text x="700"  y="457">Run this check and handle crashes</text>
+    <text x="700"  y="569">Provide a fresh Baseline instance</text>
+    <text x="700"  y="587">(live: a LiveSystem on the existing server)</text>
+    <text x="190"  y="571">Capture state and operation logs</text>
+    <text x="190"  y="689">Saved snapshots</text>
+    <text x="190"  y="707">live: runs/results-live/...</text>
+    <text x="700"  y="699">Write March 15, then April 20</text>
+    <text x="700"  y="717">Ask for current value and history</text>
+    <text x="190"  y="841">Combine the assertions into a result</text>
+    <text x="700"  y="839">Same ingest/query interface</text>
+    <text x="700"  y="857">Log each write/read and call its implementation</text>
+    <text x="190"  y="961">Turn results into tables</text>
+    <text x="190"  y="1081">live: scorecard-live.md</text>
+    <text x="560"  y="999">Store values in dictionaries</text>
+    <text x="560"  y="1017">Return requested values</text>
+    <text x="840"  y="1001">Send HTTP requests</text>
+    <text x="1145" y="999">Live variant of memstate.py</text>
+    <text x="1145" y="1017">Adjust titles, send operation,</text>
+    <text x="1145" y="1035">then pause</text>
+    <text x="1430" y="1001">Execute our reference rules</text>
+    <text x="990"  y="1149">Executor → GraphStore → database</text>
+    <text x="990"  y="1167">live: the presenter's existing server</text>
+    <text x="990"  y="1281">Presenter watches state</text>
+  </g>
+
+  <!-- edge labels -->
+  <g fill="currentColor" fill-opacity="0.75" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12">
+    <text x="712" y="757">s.ingest(deadline request)</text>
+    <text x="712" y="773">← Logged response</text>
+    <text x="708" y="888">_ingest(request)</text>
+    <text x="708" y="902">← Python dictionary</text>
+    <text x="852" y="1056">POST /v1/ingest</text>
+    <text x="852" y="1072">← JSON response</text>
+  </g>
+  <g fill="currentColor" fill-opacity="0.6" font-size="12" font-style="italic">
+    <text x="480"  y="120" text-anchor="middle">recorded run</text>
+    <text x="975"  y="120" text-anchor="middle">live mode</text>
+    <text x="997"  y="600">choose upstream or patch step</text>
+  </g>
+
+  <!-- legend -->
+  <g font-size="12" fill="currentColor" fill-opacity="0.75">
+    <line x1="1100" y1="540" x2="1130" y2="540" stroke="#2f81f7" stroke-width="1.8"/>
+    <text x="1140" y="544">call path under test</text>
+    <line x1="1100" y1="562" x2="1130" y2="562" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.8"/>
+    <text x="1140" y="566">control flow and saved results</text>
+  </g>
+</svg>

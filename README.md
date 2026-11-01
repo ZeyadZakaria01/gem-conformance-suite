@@ -36,6 +36,8 @@ kill "$(cat .logs/ollama.pid)" "$(cat .logs/ollama-proxy.pid)"   # then stop Oll
 
 [`docs/suite.md`](docs/suite.md) is the operating manual: MemState and its patched copy, Ollama, the runner's options, the run of record, live mode, the chat runs and their grading.
 
+[`docs/demo-runbook.md`](docs/demo-runbook.md) is the demo runbook: copy-paste commands for each demo, the temporal probes by hand, live chat, where results are kept, and the code-walkthrough diagrams.
+
 ## Layout
 
 ```text
@@ -53,7 +55,8 @@ scripts/              MemState and Ollama start scripts, the think-off proxy, HT
 patches/              the three patch steps on MemState 945d7c4: .patch files and bitemporal.bundle (exact commits)
 runs/                 run output: record/ (run of record), recordings/ (chat takes of record), chat-series/;
                       results/ and results-live/ are local and git-ignored
-docs/                 report/, findings.md (facts proven by runs), journal.md (difficulties), adr/, papers/, suite.md
+docs/                 report/, findings.md (facts proven by runs), journal.md (difficulties), adr/, papers/, suite.md,
+                      demo-runbook.md, related-work.md, time-probe-cases.md, diagrams/
 MemState/             upstream submodule, pinned at 945d7c4 and never modified
 MemTX/                MemTX submodule at 4e1124c, reference only; its third_party/MemState equals 945d7c4 but README.md
 .scratch/             build tickets, suite spec
