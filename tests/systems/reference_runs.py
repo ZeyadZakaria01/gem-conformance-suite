@@ -26,7 +26,9 @@ from demo.systems.session import Session
 from demo.verdict import Verdict
 from demo.workloads import merge, ramp
 
-RUN_DAY = date(2026, 10, 20)
+# The reference GEM answers a plain read against the real clock, and the time stories are shifted onto the run day,
+# so a pinned day breaks T3 and T6 once the real date passes the shifted future-dated value.
+RUN_DAY = date.today()
 SMALL_STEPS = (100, 500)  # past the decay horizon (400 interactions), so the natural trajectory archives something
 
 
