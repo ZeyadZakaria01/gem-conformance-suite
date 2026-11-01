@@ -67,14 +67,33 @@ kill "$(cat .logs/ollama.pid)" "$(cat .logs/ollama-proxy.pid)"   # stop
 
 `qwen3.5:2b` thinks by default and MemState sends no `think` field; Ollama's Modelfile has no `think` parameter and the model ignores `/no_think`. `run_memstate.sh` therefore points `MEMSTATE_OLLAMA_BASE_URL` at `scripts/ollama_nothink_proxy.py`, which defaults `think` to false on `/api/chat` and `/api/generate` without modifying MemState ([ADR 0003](adr/0003-thinking-off-via-proxy.md)). Set `MEMSTATE_OLLAMA_BASE_URL` to Ollama itself before `run_memstate.sh` to run with thinking on.
 
+### Start MemState and Ollama together (the Graph Explorer chat)
+
+Ollama's script and MemState's script each take the one-server lock and keep it for as long as their server lives, so a second script in another terminal is refused. Start both under one `flock` on the project lock, from the repo root:
+
+```bash
+flock .runtime/server.lock bash -c 'bash scripts/run_ollama.sh --bg && exec bash scripts/run_memstate.sh'   # MemState stays in the foreground; Ctrl-C stops it
+kill "$(cat .logs/ollama.pid)" "$(cat .logs/ollama-proxy.pid)"                                             # then stop Ollama and the proxy
+```
+
+The `flock` file must be the lock the scripts compute (`.runtime/server.lock`, or `GEM_SERVER_LOCK` when set); a different file is not recognised and the second script is refused. Leave the Graph Explorer's "Ollama URL" field empty: MemState then uses its own `MEMSTATE_OLLAMA_BASE_URL` (the proxy on :11435). The Explorer's model list is fixed to `llama3.2` and `qwen2.5` (`MemState/src/memstate/api/static/ui/app.js`), neither of which is pulled here. Alias the pulled model once, without copying its weights, and whichever name is chosen is answered by `qwen3.5:2b`:
+
+```bash
+OLLAMA_HOST=127.0.0.1:11436 ~/.local/ollama/bin/ollama cp qwen3.5:2b llama3.2:latest   # run while Ollama is up
+OLLAMA_HOST=127.0.0.1:11436 ~/.local/ollama/bin/ollama cp qwen3.5:2b qwen2.5:latest
+```
+
+Do not cite a chat made this way as a llama3.2 or qwen2.5 result.
+
 ## Run the conformance suite
 
 ```bash
-flock ../agent-systems-demo-wt/server.lock .venv/bin/python -m demo.run --systems upstream,baseline --checks C1
-flock ../agent-systems-demo-wt/server.lock .venv/bin/python -m demo.run --systems upstream,baseline --checks 'C2(a)'            # merge existence (20 arranged repetitions), natural count
-flock ../agent-systems-demo-wt/server.lock .venv/bin/python -m demo.run --systems upstream,baseline --checks 'C2(b),C2(c),C2(d),C3'   # atomicity, declarative policies, propagation
-flock ../agent-systems-demo-wt/server.lock .venv/bin/python -m demo.run --systems upstream,baseline --checks C4               # history survival, empty writes, 501-write cap
-flock ../agent-systems-demo-wt/server.lock .venv/bin/python -m demo.run --systems upstream,step1,baseline --checks C5-1,C5-2 --ramp-repeats 1  # C5 mechanism, natural trajectory, latency ramps
+mkdir -p .runtime                    # once on a fresh clone: `flock` creates the lock file but not its folder
+flock .runtime/server.lock .venv/bin/python -m demo.run --systems upstream,baseline --checks C1
+flock .runtime/server.lock .venv/bin/python -m demo.run --systems upstream,baseline --checks 'C2(a)'            # merge existence (20 arranged repetitions), natural count
+flock .runtime/server.lock .venv/bin/python -m demo.run --systems upstream,baseline --checks 'C2(b),C2(c),C2(d),C3'   # atomicity, declarative policies, propagation
+flock .runtime/server.lock .venv/bin/python -m demo.run --systems upstream,baseline --checks C4               # history survival, empty writes, 501-write cap
+flock .runtime/server.lock .venv/bin/python -m demo.run --systems upstream,step1,baseline --checks C5-1,C5-2 --ramp-repeats 1  # C5 mechanism, natural trajectory, latency ramps
 .venv/bin/python -m demo.run --list    # checks and systems
 .venv/bin/python -m pytest             # the suite's tests: in-process systems only, no server
 ```
@@ -94,7 +113,7 @@ Scorecard layout (`demo/reporting/scorecard.py`): one table in three groups, Mem
 The run of record, chats included, is one command:
 
 ```bash
-flock ../agent-systems-demo-wt/server.lock .venv/bin/python -m demo.run --record --ramp-repeats 3 --chat
+flock .runtime/server.lock .venv/bin/python -m demo.run --record --ramp-repeats 3 --chat
 ```
 
 `--record` ends the run by copying `scorecard.md`, `results.json` and `snapshots/` from `runs/results/<run id>/` (git-ignored) into `runs/record/<run id>/`, which is tracked (`demo/reporting/record.py`; an existing record is never overwritten; `python -m demo.reporting.record <run dir>` copies a run already made). The scorecard's snapshot links are relative to the run folder, so they resolve inside the record. Databases stay in `.runtime/gem-suite/<run id>/`, and `results.json` (`servers`) cites their absolute paths; logs stay with the run.
@@ -129,7 +148,7 @@ Registered twice, `reference-gem-p1` and `reference-gem-p2` (labels "reference G
 Live mode drives a MemState server that is **already running**, so the Graph Explorer (`http://127.0.0.1:8765/ui/`) shows field histories growing and salience changing while the checks run. Start the server yourself on a fresh absolute DB (under the machine-wide lock when others share the machine), then:
 
 ```bash
-flock ../agent-systems-demo-wt/server.lock bash scripts/run_memstate.sh /abs/fresh/path/memstate.kuzu   # terminal 1: you own this server
+flock .runtime/server.lock bash scripts/run_memstate.sh /abs/fresh/path/memstate.kuzu   # terminal 1: you own this server
 .venv/bin/python -m demo.run --mode live --url http://127.0.0.1:8765 --delay 5                         # terminal 2
 .venv/bin/python -m demo.run --mode live --url http://127.0.0.1:8765 --step --checks C1                 # Enter after every step
 ```
@@ -153,8 +172,8 @@ The **two-weeks** run (`demo/chat/two_weeks.py`): on patch step 3 only (upstream
 
 ```bash
 # record: starts MemState and Ollama with its proxy; stops them all at the end, also an Ollama that was already running (a leftover under the lock)
-flock ../agent-systems-demo-wt/server.lock .venv/bin/python -m demo.chat.run record bad-merge
-flock ../agent-systems-demo-wt/server.lock .venv/bin/python -m demo.chat.run record two-weeks   # checks step 3 out in MemState-patched/, then back on bitemporal
+flock .runtime/server.lock .venv/bin/python -m demo.chat.run record bad-merge
+flock .runtime/server.lock .venv/bin/python -m demo.chat.run record two-weeks   # checks step 3 out in MemState-patched/, then back on bitemporal
 # replay: reads the JSON only; no server, no Ollama, no GPU (it imports neither httpx nor the server launcher)
 .venv/bin/python -m demo.chat.run replay                                           # every recording in runs/recordings/
 .venv/bin/python -m demo.chat.run replay runs/recordings/two-weeks-<run id>.json   # one file

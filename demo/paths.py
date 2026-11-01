@@ -25,4 +25,4 @@ RECORD_ROOT = RUNS_ROOT / "record"  # the run of record, copied from RESULTS_ROO
 RECORDINGS_ROOT = RUNS_ROOT / "recordings"  # chat recordings of record
 RUN_SCRIPT = REPO_ROOT / "scripts" / "run_memstate.sh"
 # The machine-wide one-server lock, held by every run and script that starts a server (demo/systems/server_lock.py).
-SERVER_LOCK = SHARED_ROOT.parent / f"{SHARED_ROOT.name}-wt" / "server.lock"
+SERVER_LOCK = SHARED_ROOT / ".runtime" / "server.lock"

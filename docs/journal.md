@@ -637,3 +637,11 @@ One entry per difficulty, newest last. Fields: expected, observed, evidence, res
 - Evidence: ticket 32 comments of 2026-10-22; ticket 33 comment "from the user: the paper questions … are input for grilling this ticket".
 - Resolution: nothing in the report had been edited, so nothing was undone; the grounding asset was reused for ticket 33, whose scope grew from form and sending to the report's content. Tickets 32 and 34 were closed when the user chose to write the slides.
 - Lesson: when the user hands over a large body of context mid-grilling, ask which ticket it feeds before answering it; the open ticket is not necessarily the target.
+
+### The one-server lock lived in an empty sibling folder and mismatched `flock` wrappers refused the servers
+- Date: 2026-10-26
+- Expected: `flock <file> bash -c 'scripts/run_ollama.sh --bg && exec scripts/run_memstate.sh'` starts Ollama and MemState together.
+- Observed: `run_memstate.sh` exited with "another run holds the machine-wide server lock" after `run_ollama.sh` had started; the same happened with two separate commands. The default lock was `../agent-systems-demo-wt/server.lock`, a folder holding only that empty file, and a `flock` on any other file (`.runtime/server.lock`) is not recognised by `scripts/server_lock.sh`, so `run_ollama.sh` took the real lock and kept it. `flock .runtime/server.lock ...` in a fresh clone also failed with "cannot open lock file" because `.runtime/` did not exist.
+- Evidence: fresh clone in `/tmp/repro`: `flock .runtime/server.lock true` returned 66 before `mkdir -p .runtime`; after it, `python -m demo.run --systems upstream,baseline --checks C1` passed on both systems; 533 tests passed there and in the main checkout; no `-wt` folder was created.
+- Resolution: the default lock is now `.runtime/server.lock` in the main checkout (`demo/paths.py`, `scripts/server_lock.sh`; git-ignored, shared by linked worktrees through the git common dir). README and `docs/suite.md` use that path, say to `mkdir -p .runtime` first, and document the combined start. Older findings and journal entries keep the `-wt` paths as evidence of the runs.
+- Lesson: a lock that wrappers must name by path needs one documented path and a folder that exists on a fresh clone; the Graph Explorer's fixed model list (`llama3.2`, `qwen2.5`) needs a local alias of the pulled model (`ollama cp`).

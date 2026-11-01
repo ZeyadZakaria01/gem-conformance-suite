@@ -22,7 +22,16 @@ git -C MemState checkout -- src/memstate.egg-info            # pip rewrites it; 
 .venv/bin/python -m demo.run --list                           # checks and systems
 .venv/bin/python -m demo.run --systems baseline,reference-gem-p1,reference-gem-p2   # in-process run, no server
 .venv/bin/python -m demo.chat.run replay                      # replay the recorded chat runs, no server or GPU
-flock ../agent-systems-demo-wt/server.lock .venv/bin/python -m demo.run --systems upstream,baseline --checks C1   # starts MemState
+mkdir -p .runtime                                             # the one-server lock lives here (git-ignored); flock does not create the folder
+flock .runtime/server.lock .venv/bin/python -m demo.run --systems upstream,baseline --checks C1   # starts MemState
+```
+
+To use the Graph Explorer chat (MemState on :8765 and Ollama with `qwen3.5:2b`), start both under one lock, then open <http://127.0.0.1:8765/ui/>:
+
+```bash
+~/.local/ollama/bin/ollama pull qwen3.5:2b                    # once; Ollama is installed user-locally, see docs/suite.md "Local LLM"
+flock .runtime/server.lock bash -c 'bash scripts/run_ollama.sh --bg && exec bash scripts/run_memstate.sh'   # Ctrl-C stops MemState
+kill "$(cat .logs/ollama.pid)" "$(cat .logs/ollama-proxy.pid)"   # then stop Ollama and the think-off proxy
 ```
 
 [`docs/suite.md`](docs/suite.md) is the operating manual: MemState and its patched copy, Ollama, the runner's options, the run of record, live mode, the chat runs and their grading.

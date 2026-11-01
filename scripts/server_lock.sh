@@ -6,7 +6,7 @@
 hold_server_lock() {
   local shared lock fd
   shared="$(cd "$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"
-  lock="${GEM_SERVER_LOCK:-$(dirname "$shared")/$(basename "$shared")-wt/server.lock}"
+  lock="${GEM_SERVER_LOCK:-$shared/.runtime/server.lock}"
   lock="$(realpath -m "$lock")"
   [[ "${GEM_SERVER_LOCK_HELD:-}" == "$lock" ]] && return 0
   for fd in /proc/$$/fd/*; do
