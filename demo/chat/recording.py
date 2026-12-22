@@ -2,7 +2,7 @@
 
 A recording is one JSON file per chat run under `runs/recordings/` (tracked: it is evidence of record, n = 1 per
 case). Nothing here starts a server, calls Ollama or imports `httpx`: replay reads the file and prints it, so
-interview day does not depend on the laptop's GPU.
+replay does not depend on a GPU.
 
 Shape (schema 1): `case` ("bad-merge", "two-weeks"), `title`, `run_id`, `recorded_at`, `command`, `system`
 (label, URL, DB path, commit, engine), `llm` (provider, model, base URL, the settings the run left unset), `state`

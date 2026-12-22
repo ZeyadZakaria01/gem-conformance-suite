@@ -1,11 +1,11 @@
-# Agent systems demo
+# GEM conformance suite
 
-Interview package for Prof. Essam Mansour: a demo of MemState (the GEM paper's system) plus a report and slides on the limitations of GEM (arXiv 2605.26252) and MAFBench (arXiv 2602.03128). Planning notes are kept outside this repo.
+Conformance suite for MemState, the proof of concept of the GEM paper, with a report on the limitations of GEM (arXiv 2605.26252) and MAFBench (arXiv 2602.03128). Planning notes are kept outside this repo.
 
 ## Rules
 
 - `MemState/` is upstream at `945d7c4` and stays byte-for-byte unmodified. Measure it as published, over its HTTP API. Changes to MemState live in a separate patched worktree.
-- A claim about MemState behaviour enters `docs/findings.md`, the report, or the slides only with a reproducing run (command, DB path, key output); the command runs a script committed in the repo (probes go in `scripts/`: `probe_memstate.py` for the HTTP probes, `probe_chat_reference_time.py` for the chat `reference_time`). Claims from reading code carry `[INFERENCE]`.
+- A claim about MemState behaviour enters `docs/findings.md` or the report only with a reproducing run (command, DB path, key output); the command runs a script committed in the repo (probes go in `scripts/`: `probe_memstate.py` for the HTTP probes, `probe_chat_reference_time.py` for the chat `reference_time`). Claims from reading code carry `[INFERENCE]`.
 - Commit messages and PR bodies contain the change description and human co-authors only. `.githooks/` enforces it: `commit-msg` strips AI attribution and refuses a subject that is not a Conventional Commit of at most 72 characters (merge commits included); `pre-commit` keeps the report on `main`, map lines ≤ 400 chars, the offline suite green, staged Python `ruff`-clean, and refuses a test identity or an API key in a staged line. Each clone enables it with `git config core.hooksPath .githooks`. Keys live in git-ignored files (`.secrets/`, `MemState/.env`), never in a command or a committed file.
 - History: one logical change per commit, typed per the `git-commit` skill. A branch or ticket lands on `main` as one squashed (or rebased) commit that includes its docs, findings and ticket status; never a merge commit, a "Resolve ticket" commit or a "Merge main into ..." commit. Where a skill says merge (`implement-spec`: implementers merge the integration tip, a merger subagent merges each ticket), rebase onto the tip and land with `git merge --squash` instead.
 - Layout: suite code lives in the `demo/` package that owns it (`systems/` adapters and servers, `checks/` one module per condition, `workloads/` what checks drive, `reporting/` rendering, `chat/` chat runs); `demo/` itself holds only the runner and the verdict/evidence model. Tests mirror the package under `tests/`. Run output goes under `runs/`, never inside `demo/`. Add a module only when no existing one owns the behaviour.

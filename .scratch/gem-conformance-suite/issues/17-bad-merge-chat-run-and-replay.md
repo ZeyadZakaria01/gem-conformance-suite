@@ -1,6 +1,6 @@
 # 17: Bad-merge chat run on upstream, and replay
 
-**What to build:** One recorded Ollama chat run on upstream after a bad merge, showing an answer that looks right while the state violates C2 or C4. Also a replay mode that renders recordings with no server or GPU, so interview day does not depend on the laptop. The chat runs are MemState-only: the reference GEM has no LLM chat and gets none (ticket "Reference GEM design" item 8). Spec: user stories 7, 52, 54; Implementation Decisions "Chat runs"; ADR 0003.
+**What to build:** One recorded Ollama chat run on upstream after a bad merge, showing an answer that looks right while the state violates C2 or C4. Also a replay mode that renders recordings with no server or GPU, so a demo does not depend on the laptop. The chat runs are MemState-only: the reference GEM has no LLM chat and gets none (ticket "Reference GEM design" item 8). Spec: user stories 7, 52, 54; Implementation Decisions "Chat runs"; ADR 0003.
 
 **Blocked by:** 04 (merge check), 10 (storyline)
 

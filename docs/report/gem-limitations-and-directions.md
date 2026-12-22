@@ -1,7 +1,7 @@
 # Is Agent Memory a Database? — Limitations, Gaps, and Research Directions
 
 **Report on:** *Is Agent Memory a Database? Rethinking Data Foundations for Long-Term AI Agent Memory* (Orogat & Mansour, arXiv:2605.26252, May 2026)
-**Prepared by:** Zeyad Zakaria Mohamed, for the interview with Prof. Essam Mansour
+**Prepared by:** Zeyad Zakaria Mohamed
 **Date:** October 2026
 
 > **Scope.** This report focuses on the MemState / GEM paper. The MAFBench paper (*Architectural Design, Not Only Model Intelligence, Governs Multi-Agent LLM Performance*, arXiv:2602.03128) is covered in Section 8: its memory results, its limitations, and how it connects to GEM. The released MemState code is a proof-of-concept, so the analysis argues from the paper. Statements about MemState's runtime behaviour enter this report only after a recorded run reproduces them (Section 9). Section 4 of [P1] states which guarantees the prototype provides (its opening and Section 4.3 differ on C3; see Section 5), and Section 4.3 names several items as native-engine research directions; the prototype is tested against those stated guarantees, and points that fall within the paper's own agenda are presented as extending it, not as gaps.

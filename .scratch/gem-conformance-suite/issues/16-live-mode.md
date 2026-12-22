@@ -1,6 +1,6 @@
 # 16: Live mode for the Graph Explorer
 
-**What to build:** A live mode that drives a server already running, so that Prof. Mansour can watch field histories and salience change in MemState's Graph Explorer during the interview. Its output is labelled live and kept apart from the results of record. Spec: user stories 5, 6, 56; Implementation Decisions "Runner".
+**What to build:** A live mode that drives a server already running, so that a viewer can watch field histories and salience change in MemState's Graph Explorer during a live demo. Its output is labelled live and kept apart from the results of record. Spec: user stories 5, 6, 56; Implementation Decisions "Runner".
 
 **Blocked by:** 01 (C1 tracer bullet)
 
