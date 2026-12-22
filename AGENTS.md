@@ -1,6 +1,6 @@
 # Agent systems demo
 
-Interview package for Prof. Essam Mansour: a demo of MemState (the GEM paper's system) plus a report and slides on the limitations of GEM (arXiv 2605.26252) and MAFBench (arXiv 2602.03128). Planning lives in the wayfinder map `.scratch/interview-package/map.md`; read it before choosing work.
+Interview package for Prof. Essam Mansour: a demo of MemState (the GEM paper's system) plus a report and slides on the limitations of GEM (arXiv 2605.26252) and MAFBench (arXiv 2602.03128). Planning notes are kept outside this repo.
 
 ## Rules
 

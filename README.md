@@ -6,7 +6,7 @@ MemState describes itself as a proof of concept, not a full implementation (its 
 
 ## Status
 
-The suite is built. Its run of record is [`runs/record/20261021-194912/`](runs/record/20261021-194912/scorecard.md): seven systems, 3 ramp repeats, both chat cases, on the final patch commits (finding F41). `runs/record/20261021-085949/`, on the superseded commits, stays as the evidence of findings F32–F35. Open decisions live on the wayfinder map (`.scratch/interview-package/map.md`).
+The suite is built. Its run of record is [`runs/record/20261021-194912/`](runs/record/20261021-194912/scorecard.md): seven systems, 3 ramp repeats, both chat cases, on the final patch commits (finding F41). `runs/record/20261021-085949/`, on the superseded commits, stays as the evidence of findings F32–F35.
 
 ## Quick start
 
@@ -47,7 +47,7 @@ runs/                 run output: record/ (run of record), recordings/ (chat tak
 docs/                 report/, findings.md (facts proven by runs), journal.md (difficulties), adr/, papers/, suite.md
 MemState/             upstream submodule, pinned at 945d7c4 and never modified
 MemTX/                MemTX submodule at 4e1124c, reference only; its third_party/MemState equals 945d7c4 but README.md
-.scratch/             wayfinder map, decision tickets, suite spec
+.scratch/             build tickets, suite spec
 .githooks/            commit-msg (Conventional Commits, no AI attribution) and pre-commit guardrails
 ```
 

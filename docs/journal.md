@@ -85,7 +85,7 @@ One entry per difficulty, newest last. Fields: expected, observed, evidence, res
 
 ### MAFBench's prose mislabels its own Table 10 `report:`
 - Expected: the 2026-10-11 correction ("single-hop reaches 20.2") matches the paper.
-- Observed: it matches the prose (`docs/papers/2602.03128v2.md:397`), but Table 10 (:372) gives retrieval-only LangGraph FC-SH 36.0, FC-MH 4.5 and Selective Forgetting average 20.2; the prose calls the average "single-hop". Found by the source audit of report v2 (`.scratch/interview-package/assets/report-v2-audit.md`, B8). "Multi-hop below 5.0 everywhere" holds.
+- Observed: it matches the prose (`docs/papers/2602.03128v2.md:397`), but Table 10 (:372) gives retrieval-only LangGraph FC-SH 36.0, FC-MH 4.5 and Selective Forgetting average 20.2; the prose calls the average "single-hop". Found by the source audit of report v2 (`report-v2-audit.md` in the planning notes, kept outside this repo; B8). "Multi-hop below 5.0 everywhere" holds.
 - Resolution: report fix goes to the map ticket "Reconcile report v2 with earlier decisions and the source audit".
 - Lesson: when a paper's prose quotes its own table, check the number against the table cell.
 
@@ -371,9 +371,9 @@ One entry per difficulty, newest last. Fields: expected, observed, evidence, res
 ### The "precise reading of C1" framing did not survive an adversarial review `report:`
 - Date: 2026-10-20
 - Expected (2026-10-20): C1′ could be presented as the precise reading of C1 (report §1 item 13, §7.5), and a reference GEM built to C1–C6 would show "the gap is in the conditions" (ticket 37).
-- Observed: the two framings contradict each other. The challenge list (`.scratch/interview-package/assets/challenge-conditions-baseline-suite-probes.md`, C1 and C2) computed each reading of Definition 4 over `demo/workloads/time_stories.py`: reading `t` as valid time fixes T1 and T2. A cut-off at the question date fixes T3 and T6. T4 needs an end date and T5 a second timestamp, neither of which Definition 4 has. The same review found that plain Graphiti fails T3, T4 and T6 by code reading [INFERENCE], and that the dict baseline cannot back "database guarantees are necessary but not sufficient".
+- Observed: the two framings contradict each other. The challenge list (`challenge-conditions-baseline-suite-probes.md` in the planning notes, kept outside this repo; C1 and C2) computed each reading of Definition 4 over `demo/workloads/time_stories.py`: reading `t` as valid time fixes T1 and T2. A cut-off at the question date fixes T3 and T6. T4 needs an end date and T5 a second timestamp, neither of which Definition 4 has. The same review found that plain Graphiti fails T3, T4 and T6 by code reading [INFERENCE], and that the dict baseline cannot back "database guarantees are necessary but not sufficient".
 - Resolution: "Answer the challenge list": C1′ is an amendment (one clarification, two additions); reference GEM phase 1 uses the kindest reading; the model is described as "standard bitemporal, in the form Zep uses"; the baseline becomes a versioned row.
-- Evidence: `.scratch/interview-package/assets/challenge-conditions-baseline-suite-probes.md` (C1 and C2 computed over `demo/workloads/time_stories.py`); plain Graphiti failing T3, T4, T6 is by code reading, not a run.
+- Evidence: `challenge-conditions-baseline-suite-probes.md` in the planning notes, kept outside this repo (C1 and C2 computed over `demo/workloads/time_stories.py`); plain Graphiti failing T3, T4, T6 is by code reading, not a run.
 - Lesson: before claiming a definition is a reading of the paper's, compute what the paper's own wording returns on each test case; and run an adversarial review of the claims before building to them.
 
 ### A README grep missed the authors' own "NOT Full Implementation"
@@ -633,7 +633,7 @@ One entry per difficulty, newest last. Fields: expected, observed, evidence, res
 ### Paper questions meant for the report were answered as input to the slides ticket
 - Date: 2026-10-22
 - Expected: the user's long list of paper questions (MAFBench, Anatomy, the graph survey, StateMem) was input for grilling the report, ticket 33, with the slides after it.
-- Observed: the agent was mid-grilling on ticket 32 (which claim leads the slides), so it answered the questions as evidence for that ticket: five scouts pulled verbatim quotes, the answers went to `.scratch/interview-package/assets/cross-paper-grounding.md`, and fourteen proposed report changes were attached to ticket 32. Two review rounds with a second agent followed before the user said the target was the report.
+- Observed: the agent was mid-grilling on ticket 32 (which claim leads the slides), so it answered the questions as evidence for that ticket: five scouts pulled verbatim quotes, the answers went to `cross-paper-grounding.md` in the planning notes (kept outside this repo), and fourteen proposed report changes were attached to ticket 32. Two review rounds with a second agent followed before the user said the target was the report.
 - Evidence: ticket 32 comments of 2026-10-22; ticket 33 comment "from the user: the paper questions … are input for grilling this ticket".
 - Resolution: nothing in the report had been edited, so nothing was undone; the grounding asset was reused for ticket 33, whose scope grew from form and sending to the report's content. Tickets 32 and 34 were closed when the user chose to write the slides.
 - Lesson: when the user hands over a large body of context mid-grilling, ask which ticket it feeds before answering it; the open ticket is not necessarily the target.
